@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>iframe scrollfix · live demo</title>
+  <link rel="stylesheet" href="shared.css" />
+  <style>
+    .lead { max-width: 720px; color: #c8ccd1; line-height: 1.55; margin: 0 0 16px; }
+    .recipe {
+      margin: 0 0 16px;
+      padding: 12px 14px;
+      background: var(--panel);
+      border: 1px dashed var(--border);
+      border-radius: 10px;
+      font-size: 12px;
+      color: #c8ccd1;
+      line-height: 1.55;
+    }
+    .recipe code {
+      background: rgba(0,0,0,0.4);
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-size: 11px;
+    }
+    .status {
+      position: fixed; right: 12px; top: calc(var(--header-h) + 12px);
+      z-index: 60; font-size: 11px; color: var(--muted);
+      background: rgba(20,24,29,0.92); border: 1px solid var(--border);
+      border-radius: 8px; padding: 6px 10px; min-width: 160px;
+    }
+    .status .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #888; margin-right: 6px; vertical-align: middle; }
+    .status.live .dot { background: #4ade80; }
+    .status.warn .dot { background: #fbbf24; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">iframe scrollfix<span class="variant-pill">live demo</span></div>
+    <div class="meta">embeds batataplay.eko.com/embed directly · loads parent-side script only</div>
+  </header>
+
+  <main>
+    <p class="lead">
+      Minimal mirror of the production Shopify install. The iframe points straight at a
+      published eko project; the only JS on this host page is
+      <code>eko-scroll-passthrough.js</code>. If vertical drag inside the iframe
+      scrolls this page on Android, the Shopify port will work too.
+    </p>
+
+    <div class="recipe">
+      <strong>What's on this page:</strong>
+      one <code>&lt;iframe&gt;</code> pointing at
+      <code>https://batataplay.eko.com/embed?id=wk6I8vFgP1</code> + one
+      <code>&lt;script src="eko-scroll-passthrough.js"&gt;</code>. No build step, no
+      bundler, no <code>brandName</code>: the iframe-side relay lives in the eko
+      runtime so any eko player emits <code>eko.project.scroll</code>.
+    </div>
+
+    <div class="embed-wrap">
+      <div class="embed">
+        <iframe
+          src="https://batataplay.eko.com/embed?id=wk6I8vFgP1"
+          allow="autoplay; fullscreen; picture-in-picture; encrypted-media"
+          allowfullscreen
+          referrerpolicy="no-referrer-when-downgrade"
+          title="Eko embed"
+        ></iframe>
+      </div>
+    </div>
+    <div class="caption">
+      Drag vertically inside the iframe. The status pill (top right) lights up green on the
+      first accepted <code>eko.project.scroll</code> message and the page scrolls.
+    </div>
+
+    <section class="below-fold">
+      <h2>Below the fold</h2>
+      <p>If the relay is wired correctly the page scrolls smoothly when you drag inside the iframe, and the eko player still receives taps and horizontal swipes.</p>
+      <div class="filler">
+        <div class="card"><h3>Section A</h3><p>Lorem ipsum dolor sit amet, consectetur adipiscing elit.</p></div>
+        <div class="card"><h3>Section B</h3><p>Curabitur a nibh in lacus tincidunt feugiat.</p></div>
+        <div class="card"><h3>Section C</h3><p>Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.</p></div>
+        <div class="card"><h3>Section D</h3><p>Ut enim ad minim veniam, quis nostrud exercitation ullamco.</p></div>
+        <div class="card"><h3>Section E</h3><p>Duis aute irure dolor in reprehenderit in voluptate velit.</p></div>
+        <div class="card"><h3>Section F</h3><p>Excepteur sint occaecat cupidatat non proident, sunt in culpa.</p></div>
+      </div>
+    </section>
+  </main>
+
+  <div class="status" id="status"><span class="dot"></span><span id="statusText">waiting for relay…</span></div>
+  <div class="scroll-hint">Scroll down ↓</div>
+
+  <script>
+    // Diagnostic-only: light up the status pill so you can tell at a glance
+    // whether the iframe is actually emitting eko.project.scroll. The
+    // package below still does the real work (window.scrollBy).
+    window.EkoScrollfixConfig = {
+      debug: false,
+      onScroll: function (dy) {
+        var el = document.getElementById('status');
+        var txt = document.getElementById('statusText');
+        if (!el || !txt) return;
+        el.classList.add('live');
+        el.classList.remove('warn');
+        txt.textContent = 'relay live · dy=' + dy.toFixed(1);
+        clearTimeout(window.__scrollfixIdleT);
+        window.__scrollfixIdleT = setTimeout(function () {
+          el.classList.remove('live');
+          el.classList.add('warn');
+          txt.textContent = 'idle';
+        }, 1500);
+      }
+    };
+  </script>
+  <script src="eko-scroll-passthrough.js"></script>
+</body>
+</html>
